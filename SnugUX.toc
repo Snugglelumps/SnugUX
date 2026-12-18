@@ -1,4 +1,4 @@
-## Interface: 016001
+## Interface: 120100, 016001
 ## Title: SnugUX
 ## Notes: UI anchors and quality of life tweaks
 ## Author: Snugglelumps
@@ -6,11 +6,71 @@
 ## IconTexture: Interface\AddOns\SnugUX\media\icon
 ## Category-enUS: User Interface
 ## X-License: MIT
-## SavedVariables: SnugUXDB
+## SavedVariables: SnugUXDB, SnugUXStorageDB, SnugUXLogDB
+## SavedVariablesPerCharacter: SnugUXCharDB, SnugUXShoppingDB, SnugUXBankCountsDB, SnugUXBarkskinDB
 
 core.lua
 
-modules/qol.lua
-modules/anchors.lua
-modules/blizzframes.lua
-modules/bars.lua
+# Frames
+modules/frames/snugcard.lua
+modules/frames/trackerdock.lua
+modules/frames/blizzframes.lua
+modules/frames/damagemeterskin.lua
+modules/frames/anchors.lua
+content/chat.lua
+content/damagemeter.lua
+
+# Bars
+modules/bars/bars.lua
+modules/bars/swingtimer.lua
+modules/bars/castbar.lua
+modules/bars/spellbookbars.lua
+
+# Bags and Vault (interleaved: each file needs the ones above it)
+modules/bags/bags.lua
+modules/vault/storagememory.lua
+modules/vault/network.lua
+modules/vault/recipes.lua
+modules/vault/categories.lua
+modules/bags/itemcounts.lua
+modules/vault/storagemail.lua
+modules/vault/routes.lua
+modules/vault/lists.lua
+modules/bags/bagsort.lua
+modules/bags/questitems.lua
+modules/bags/bagtrash.lua
+modules/bags/utilities.lua
+modules/vault/storagesteps.lua
+modules/vault/vault.lua
+modules/vault/vaultmain.lua
+modules/vault/vaultstowing.lua
+modules/vault/vaultlists.lua
+modules/vault/vaultcraft.lua
+modules/bags/questcheck.lua
+modules/bags/vendorcheck.lua
+modules/vault/shoppinglist.lua
+modules/bags/bankdeposit.lua
+
+# Quality of Life
+modules/qol/debuglog.lua
+modules/qol/tooltipids.lua
+modules/qol/fishing.lua
+modules/qol/quickkeybind.lua
+modules/qol/cooldownsettings.lua
+modules/qol/groupbuff.lua
+modules/qol/petfood.lua
+modules/qol/emotes.lua
+modules/qol/barkskin.lua
+modules/qol/zygormap.lua
+modules/qol/zonequests.lua
+modules/qol/questitembox.lua
+modules/qol/teeth.lua
+
+# Automation
+modules/automation/autoaccept.lua
+modules/automation/autoturnin.lua
+modules/automation/autoloot.lua
+modules/automation/fastloot.lua
+modules/automation/keeptracking.lua
+modules/automation/autobank.lua
+modules/automation/thanks.lua

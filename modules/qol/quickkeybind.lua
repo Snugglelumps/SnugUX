@@ -1,7 +1,17 @@
+--==###====---- - - -  -  -  -   -    -     -    -   -  -  -  - - - ----====###
+--==#  /kb: Quick Keybind Mode
+--==###====---- - - -  -  -  -   -    -     -    -   -  -  -  - - - ----====###
 local addonName, S = ...
 
+S.core.declareModule("quickkeybind", {
+    group = "qol",
+    title = "/kb for Quick Keybind",
+    blurb = "/kb opens Blizzard's Quick Keybind Mode, and saves your bindings when you close it.",
+})
+
 local BINDING_UI_ADDONS = { "Blizzard_QuickKeybind", "Blizzard_BindingUI", "Blizzard_Settings" }
-local hooked = false
+
+local keybindHooked = false
 
 local function loadBindingUI()
     if QuickKeybindFrame then
@@ -19,12 +29,9 @@ local function loadBindingUI()
 end
 
 local function hookQuickKeybindFrame()
-    if hooked then return end
-    hooked = true
+    if keybindHooked then return end
+    keybindHooked = true
 
-    -- QuickKeybindFrame only writes bindings to disk from its own Okay
-    -- button; closing it any other way (Escape, click-off) silently loses
-    -- them at logout unless we also save on hide.
     QuickKeybindFrame:HookScript("OnHide", function()
         SaveBindings(GetCurrentBindingSet())
     end)
@@ -45,5 +52,8 @@ local function enterQuickKeybindMode()
     ShowUIPanel(QuickKeybindFrame)
 end
 
-SLASH_SNUGUXKEYBIND1 = "/kb"
-SlashCmdList.SNUGUXKEYBIND = enterQuickKeybindMode
+-- At login, so with the module off there's no /kb
+S.register.playerLogin(function()
+    SLASH_SNUGUXKEYBIND1 = "/kb"
+    SlashCmdList.SNUGUXKEYBIND = enterQuickKeybindMode
+end)

@@ -1,0 +1,9 @@
+<!-- The game reads this file on its own, no .toc line. Names in emotes.lua and vault.lua. -->
+<Bindings>
+    <Binding name="SNUGUX_EMOTES" header="SNUGUX" runOnUp="true">
+        SnugUX.emotes.key(keystate)
+    </Binding>
+    <Binding name="SNUGUX_VAULT">
+        SnugUX.storage.toggle()
+    </Binding>
+</Bindings>
