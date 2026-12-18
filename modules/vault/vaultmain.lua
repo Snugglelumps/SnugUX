@@ -6,7 +6,7 @@ S.core.partOf("storage")
 
 -- Every item on the network (network.lua), you included, and, as in Applied
 -- Energistics, everything a linked crafter can make (recipes.lua): with none
--- on hand it says "Craft". No network area here (vault.lua): the items get
+-- on hand it says "Craft". No network area here (window.lua): the items get
 -- the room.
 --
 -- As in Applied Energistics, one grid of slots, filling the box, empty ones
@@ -71,7 +71,7 @@ local COLUMNS = math.floor((S.storage.VAULT_WIDTH - SCROLL_BAR - 12) / (ICON + G
 local SIDE = 34           -- a mode button, down the left edge
 local SIDE_GAP = 8
 local SIDE_TOP = 64       -- from the window's top
-local SLOT_BG = { 0.07, 0.07, 0.08 } -- a slot, darker than the box (vault.lua)
+local SLOT_BG = { 0.07, 0.07, 0.08 } -- a slot, darker than the box
 local EDITOR_WIDTH = 300
 local EDITOR_HEIGHT = 96
 local LABEL = 110         -- a setting's name, to its box

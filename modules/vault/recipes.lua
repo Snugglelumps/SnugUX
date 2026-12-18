@@ -5,7 +5,7 @@ local addonName, S = ...
 S.core.partOf("storage")
 
 -- The crafts each character knows, for the whole account: what the Vault's
--- Recipes tab shows (vault.lua), and what the crafting plan below crafts
+-- Recipes tab shows (tabrecipes.lua), and what the crafting plan below crafts
 -- from. A character's recipes are registered whenever one of
 -- its profession windows opens, every one it knows in that profession, and
 -- each one as it's learned.
@@ -40,6 +40,7 @@ S.core.partOf("storage")
 --   recipes[itemID made] = { recipeID, name, makes, profession, category,
 --     reagents = { [itemID] = count }, cooldownEnds = time(), or nil }
 --   removedRecipes[itemID made] = true
+--   recipesReadAt[profession] = time() its recipes were last read
 
 local storage = S.storage
 
@@ -97,10 +98,22 @@ end
 -- else's, opened from a link in chat: those aren't yours.
 local function saveOpenProfession()
     if C_TradeSkillUI.IsTradeSkillLinked() then return end
+    local mine = storage.character(storage.me)
+    mine.recipesReadAt = mine.recipesReadAt or {}
     for _, recipeID in ipairs(C_TradeSkillUI.GetAllRecipeIDs()) do
-        if C_TradeSkillUI.GetRecipeInfo(recipeID).learned then recipes.save(recipeID) end
+        if C_TradeSkillUI.GetRecipeInfo(recipeID).learned then
+            recipes.save(recipeID)
+            mine.recipesReadAt[professionOf(recipeID)] = time()
+        end
     end
     storage.changed()
+end
+
+-- When a profession's recipes were last read on a character, or nil
+function recipes.readAt(name, profession)
+    local readAt = storage.character(name).recipesReadAt
+    if readAt == nil then return nil end
+    return readAt[profession]
 end
 
 --==###====---- - - -  -  -  -   -    -     -    -   -  -  -  - - - ----====###

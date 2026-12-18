@@ -41,7 +41,9 @@ modules/bags/questitems.lua
 modules/bags/bagtrash.lua
 modules/bags/utilities.lua
 modules/vault/storagesteps.lua
-modules/vault/vault.lua
+modules/vault/window.lua
+modules/vault/tabstorage.lua
+modules/vault/tabrecipes.lua
 modules/vault/vaultmain.lua
 modules/vault/vaultstowing.lua
 modules/vault/vaultcraft.lua

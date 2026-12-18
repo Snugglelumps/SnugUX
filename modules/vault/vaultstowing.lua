@@ -5,7 +5,7 @@ local addonName, S = ...
 S.core.partOf("storage")
 
 -- Where things go: which character each category is stored on
--- (categories.lua), under the Vault's network area (vault.lua). One list,
+-- (categories.lua), filling the Vault under its tabs (window.lua). One list,
 -- your categories, then the game's, each line with where it goes.
 -- "Default" is stored nowhere in particular: deposited to the primary, which
 -- sends it on to wherever there's room (routing.lua). A character who isn't

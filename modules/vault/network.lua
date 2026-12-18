@@ -6,7 +6,8 @@ S.core.partOf("storage")
 
 -- The network is your linked characters. Only their items are in it
 -- (inventory.lua). A character links itself for each role on its own:
--- storage from its Storage tab, crafting from its Recipes tab (vault.lua).
+-- storage from its Storage tab, crafting from its Recipes tab
+-- (tabstorage.lua, tabrecipes.lua).
 -- After that any character can change its settings.
 --
 -- Each linked character has:
@@ -36,7 +37,7 @@ S.core.partOf("storage")
 -- Saved in each SnugUXStorageDB.chars[name] (the record it describes):
 --   roles = { storage = true, crafting = true }, storagePriority,
 --   craftingPriority, keepFree, networkBags[bag ID] = true,
---   professions = { name, ... }
+--   professions = { { name, skill }, ... }
 
 local FIRST_UNSET = 99          -- an unset priority is the lowest free number from here up
 local PRIMARY = 1               -- the primary stower's storage priority
@@ -228,14 +229,17 @@ end
 --==#  Professions
 --==###====---- - - -  -  -  -   -    -     -    -   -  -  -  - - - ----====###
 
--- The two main professions and cooking, as of its last login
+-- The two main professions and cooking, with their skill, as of its last login
 local function readProfessions()
     local prof1, prof2, _, _, cooking = GetProfessions()
-    local names = {}
+    local professions = {}
     for _, index in ipairs({ prof1, prof2, cooking }) do
-        if index then table.insert(names, (GetProfessionInfo(index))) end
+        if index then
+            local name, _, skill = GetProfessionInfo(index)
+            table.insert(professions, { name = name, skill = skill })
+        end
     end
-    chars()[storage.me].professions = names
+    chars()[storage.me].professions = professions
 end
 
 function network.professions(name)

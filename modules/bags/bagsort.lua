@@ -286,7 +286,7 @@ local function makeBox(kind)
     box.title:SetText(("|T%s:16|t %s"):format(kind.icon, kind.title))
     box.title:SetTextColor(unpack(kind.color))
 
-    -- To vault's title opens the Vault (vault.lua), lighting up on hover
+    -- To vault's title opens the Vault (window.lua), lighting up on hover
     if kind.key == "mail" then
         local link = CreateFrame("Button", nil, box)
         link:SetAllPoints(box.title)
