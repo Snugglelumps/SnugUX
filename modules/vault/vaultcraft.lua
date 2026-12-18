@@ -14,10 +14,12 @@ S.core.partOf("storage")
 --   "missing 12"          in red: nobody has it and nobody can craft it
 -- Along the bottom, whether it can all be done.
 --
--- Start, with something missing, puts the missing on the "To gather" list
--- (lists.lua), on top of what's there, so two crafts gather for both. The
--- rest of Start is still to come: turning the plan into the steps each
--- character takes. Until then, with nothing missing, it stays greyed.
+-- Start, with something missing, requests it (requests.lua): one request
+-- group for no one, named after the craft, asking for what the network has
+-- of each plus what's missing. Two crafts make two groups, so they gather
+-- for both. The rest of Start is still to come: turning the plan into the
+-- steps each character takes. Until then, with nothing missing, it stays
+-- greyed.
 
 local WIDTH = 440
 local HEIGHT = 420
@@ -115,15 +117,19 @@ start:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:SetText("Start")
     if self:IsEnabled() then
-        GameTooltip:AddLine("Puts what's missing on your To gather list.", 0.6, 0.6, 0.6, true)
+        GameTooltip:AddLine("Requests what's missing.", 0.6, 0.6, 0.6, true)
     end
     GameTooltip:AddLine("The crafting steps themselves aren't built yet.", 0.6, 0.6, 0.6, true)
     GameTooltip:Show()
 end)
 start:SetScript("OnClick", function()
-    local list = S.lists.gather()
-    for missingID, count in pairs(missingItems) do S.lists.add(list, missingID, count) end
-    print("|cffffd100SnugUX:|r what's missing is on your To gather list.")
+    local name = (C_Item.GetItemNameByID(itemID) or ("Item " .. itemID)) .. " x" .. amount
+    local groupID = S.requests.createGroup(name, {})
+    local onNetwork = storage.networkItems()
+    for missingID, count in pairs(missingItems) do
+        S.requests.add(missingID, (onNetwork[missingID] or 0) + count, groupID)
+    end
+    print("|cffffd100SnugUX:|r what's missing is requested.")
     window:Hide()
 end)
 start:SetScript("OnLeave", GameTooltip_Hide)

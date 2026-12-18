@@ -5,7 +5,7 @@ local addonName, S = ...
 S.core.partOf("storage")
 
 -- The network is your linked characters. Only their items are in it
--- (storagememory.lua). A character links itself for each role on its own:
+-- (inventory.lua). A character links itself for each role on its own:
 -- storage from its Storage tab, crafting from its Recipes tab (vault.lua).
 -- After that any character can change its settings.
 --
@@ -27,9 +27,6 @@ S.core.partOf("storage")
 -- the item, less keep free, less one slot for each stack in its mail
 -- (mail on its way is room already spoken for). Slots avail. is room, never
 -- below 0.
---
--- Where an item belongs: its stow rule's character (routes.lua), else the
--- first linked character, by storage priority, with room for it.
 --
 -- Tradeoffs:
 --   Mail counts as stacks by its item counts (40 ore is 2 stacks of 20),
@@ -225,19 +222,6 @@ end
 
 function network.slotsAvail(name, itemID)
     return math.max(network.room(name, itemID), 0)
-end
-
--- Its stow rule's character, else the first by storage priority with room.
--- inMailOf: the character whose mail it's in now, where its slot is already
--- counted. Nil: no room anywhere.
-function network.belongsTo(itemID, inMailOf)
-    local ruled = S.routes.ruleFor(itemID)
-    if ruled then return ruled end
-    for _, name in ipairs(network.withRole("storage")) do
-        local room = network.room(name, itemID)
-        if name == inMailOf then room = room + 1 end
-        if room > 0 then return name end
-    end
 end
 
 --==###====---- - - -  -  -  -   -    -     -    -   -  -  -  - - - ----====###

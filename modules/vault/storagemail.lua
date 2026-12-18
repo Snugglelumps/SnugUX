@@ -7,11 +7,11 @@ S.core.partOf("storage")
 local storage = S.storage
 
 -- Storage: what does the mailing. Three jobs, one at a time, half a second a step:
---   Send      every stack on Sort's To vault list, to where it goes (routes.lua)
---   Fill      on whoever was asked: finds what's been asked for and mails it off
+--   Send      every stack on Sort's To vault list, to where it goes (routing.lua)
+--   Fill      what's to go from you (routing.lua): finds it and mails it off
 --   Put away  mail marked Stow: kept if it belongs here, sent on if not
 -- Send and Put away mail with the subject Stow, Fill with Request
--- (storagememory.lua), so only what's to be put away gets put away.
+-- (inventory.lua), so only what's to be put away gets put away.
 --
 -- Fill, each step, does the first of these that applies:
 --   1. Everything one character asked for is in your bags: mail it to them.
@@ -269,7 +269,7 @@ end
 
 -- The first request not given up on
 local function nextRequest()
-    for who, wants in pairs(storage.requests(storage.me)) do
+    for who, wants in pairs(S.routing.movesFrom(storage.me)) do
         if not notFound[who] then return who, wants end
     end
 end
@@ -364,7 +364,7 @@ end
 local function putAwayStep()
     local found = findStowMail()
     if found and freeSlots() > 0 then
-        local to = S.network.belongsTo(found.itemID, storage.me)
+        local to = S.routing.belongsTo(found.itemID, storage.me)
         say("Putting away your mail")
         take(found)
         -- Only the first try: a take tried again hasn't come out yet

@@ -31,13 +31,14 @@ S.core.partOf("storage")
 -- preview (vaultcraft.lua).
 -- Right-click an item:
 --   Ask for a stack, or for how many (the box the game uses to split a
---   stack). Asking adds to what you'd asked for, up to what your other linked
---   characters hold. Only when they hold some.
+--   stack), up to what your other linked characters hold. Only when they
+--   hold some. Asking makes a request for you (requests.lua): that many more
+--   than you hold. Asking again adds to your own open one.
 --   Craft...: when a linked crafter can make it.
---   Stow at: its own stow rule (routes.lua), straight to that character.
 --   Category: put it in one of yours, or back in the game's own.
--- Your requests, along the bottom: click one to take it back. An item dropped
--- there, from your bags or the grid, asks for a stack.
+-- Your requests, along the bottom: every open one for you, by item. Click
+-- one to take them all back. An item dropped there, from your bags or the
+-- grid, asks for a stack.
 -- Under them, the postage your linked characters have paid each other.
 --
 -- Down the window's left edge, outside it, as in Applied Energistics,
@@ -76,7 +77,6 @@ local EDITOR_HEIGHT = 96
 local LABEL = 110         -- a setting's name, to its box
 
 local storage = S.storage
-local routes = S.routes
 local categories = S.categories
 
 local page, search, grid, gridScroll, requestBox, requestItems, postage
@@ -88,11 +88,17 @@ local openEditor -- below
 --==#  Asking
 --==###====---- - - -  -  -  -   -    -     -    -   -  -  -  - - - ----====###
 
--- Adds count to what you've asked for, up to what your other characters hold
+-- Adds count to your own open request for it, else asks for that many more
+-- than you hold
 local function askFor(itemID, count)
-    local wanted = storage.wants()[itemID] or 0
-    storage.want(itemID, math.min(wanted + count, storage.others(itemID)))
-    storage.changed()
+    for _, request in ipairs(S.requests.all()) do
+        local characters = S.requests.group(request.group).characters
+        if request.itemID == itemID and #characters == 1 and characters[1] == storage.me then
+            S.requests.setAmount(request, request.amount + count)
+            return
+        end
+    end
+    S.requests.ask(itemID, storage.holds(storage.me, itemID) + count)
 end
 
 local function stackOf(itemID)
@@ -105,26 +111,13 @@ local function splitStack(button, count)
 end
 
 local function askHowMany(button)
-    local left = storage.others(button.itemID) - (storage.wants()[button.itemID] or 0)
-    if left <= 0 then return end
     button.SplitStack = splitStack
-    StackSplitFrame:OpenStackSplitFrame(left, button, "BOTTOMLEFT", "TOPLEFT")
+    StackSplitFrame:OpenStackSplitFrame(storage.others(button.itemID), button, "BOTTOMLEFT", "TOPLEFT")
 end
 
 --==###====---- - - -  -  -  -   -    -     -    -   -  -  -  - - - ----====###
 --==#  The right-click menu
 --==###====---- - - -  -  -  -   -    -     -    -   -  -  -  - - - ----====###
-
-local function addStowMenu(menu, itemID)
-    local key = routes.itemKey(itemID)
-    local stowAt = menu:CreateButton("Stow at")
-    stowAt:CreateRadio("No rule of its own", function() return routes.of(key) == nil end,
-        function() routes.clear(key) end)
-    for _, name in ipairs(S.network.withRole("storage")) do
-        stowAt:CreateRadio(name, function() return routes.of(key) == name end,
-            function() routes.set(key, name) end)
-    end
-end
 
 local function addCategoryMenu(menu, itemID)
     local category = menu:CreateButton("Category")
@@ -155,14 +148,12 @@ local function onItemClick(button, mouseButton)
             menu:CreateButton("Craft...", function() storage.openCraft(itemID) end)
         end
         menu:CreateDivider()
-        addStowMenu(menu, itemID)
         addCategoryMenu(menu, itemID)
     end)
 end
 
 local function takeBack(button)
-    storage.want(button.itemID, 0)
-    storage.changed()
+    S.requests.cancelFor(storage.me, button.itemID)
 end
 
 --==###====---- - - -  -  -  -   -    -     -    -   -  -  -  - - - ----====###
@@ -506,7 +497,7 @@ end
 local function draw()
     local craftable = S.recipes.craftable()
     local shown = searched(viewed(craftable))
-    local wants = storage.wants()
+    local wants = S.requests.wantedBy(storage.me)
     local grouped = SnugUXStorageDB.mainView.grouped
     new:SetShown(grouped)
     search:SetPoint("TOPRIGHT", grouped and -NEW - 8 or 0, 0)

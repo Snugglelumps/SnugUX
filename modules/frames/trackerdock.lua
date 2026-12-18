@@ -17,7 +17,7 @@ S.core.declareModule("trackerdock", {
 -- false with this module off, and they place themselves instead. Most use
 -- SnugCard (snugcard.lua), which does that for them.
 --
--- Order, top down: Furbolg Rep 10, Lists 20 (lists.lua), Tier Zero 30.
+-- Order, top down: Furbolg Rep 10, Tier Zero 30.
 --
 -- S.settings.trackerdock.at = { x, y } of the column's top left
 

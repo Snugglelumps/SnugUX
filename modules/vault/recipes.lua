@@ -5,8 +5,8 @@ local addonName, S = ...
 S.core.partOf("storage")
 
 -- The crafts each character knows, for the whole account: what the Vault's
--- Recipes tab shows (vault.lua), and what the shopping list crafts from
--- (shoppinglist.lua). A character's recipes are registered whenever one of
+-- Recipes tab shows (vault.lua), and what the crafting plan below crafts
+-- from. A character's recipes are registered whenever one of
 -- its profession windows opens, every one it knows in that profession, and
 -- each one as it's learned.
 --

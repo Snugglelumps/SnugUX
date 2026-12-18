@@ -4,12 +4,11 @@
 local addonName, S = ...
 S.core.partOf("storage")
 
--- Where things go: the stow rules (routes.lua), under the Vault's network
--- area (vault.lua). One list, each line with where it goes:
---   Items with a rule of their own (set from Main's right-click menu).
---   Your categories, then the game's (categories.lua).
--- "Default" is no rule: deposited to the primary, which sends it on to
--- wherever there's room (network.lua). A rule to a character who isn't
+-- Where things go: which character each category is stored on
+-- (categories.lua), under the Vault's network area (vault.lua). One list,
+-- your categories, then the game's, each line with where it goes.
+-- "Default" is stored nowhere in particular: deposited to the primary, which
+-- sends it on to wherever there's room (routing.lua). A character who isn't
 -- linked is marked, and does nothing until they are.
 --
 -- Only where things go: categories are made and changed in Main
@@ -21,7 +20,6 @@ local DROPDOWN = 130
 local SCROLL_BAR = 22
 
 local storage = S.storage
-local routes = S.routes
 local categories = S.categories
 
 local page, list
@@ -35,11 +33,13 @@ local rows, labels = {}, {}
 -- now if it isn't linked
 local function whereMenu(dropdown, menu)
     local key = dropdown.key
-    menu:CreateRadio("Default", function() return routes.of(key) == nil end, function() routes.clear(key) end)
+    menu:CreateRadio("Default", function() return categories.storedOn(key) == nil end,
+        function() categories.setStoredOn(key, nil) end)
     for _, name in ipairs(S.network.withRole("storage")) do
-        menu:CreateRadio(name, function() return routes.of(key) == name end, function() routes.set(key, name) end)
+        menu:CreateRadio(name, function() return categories.storedOn(key) == name end,
+            function() categories.setStoredOn(key, name) end)
     end
-    local to = routes.of(key)
+    local to = categories.storedOn(key)
     if to and not S.network.isLinked(to) then
         menu:CreateRadio(to .. " (not linked)", function() return true end, function() end)
     end
@@ -72,12 +72,6 @@ end
 -- { key, name } or { label }, top down
 local function entries()
     local list = {}
-    local items = routes.itemRules()
-    if #items > 0 then table.insert(list, { label = "Items" }) end
-    for _, itemID in ipairs(items) do
-        local name = C_Item.GetItemNameByID(itemID) or ("item " .. itemID)
-        table.insert(list, { key = routes.itemKey(itemID), name = "|T" .. C_Item.GetItemIconByID(itemID) .. ":14|t " .. name })
-    end
     local wasCustom = nil
     for _, key in ipairs(categories.list()) do
         local custom = categories.isCustom(key)

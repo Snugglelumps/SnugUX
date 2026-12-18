@@ -1,5 +1,5 @@
 --==###====---- - - -  -  -  -   -    -     -    -   -  -  -  - - - ----====###
---==#  Storage: what the bank alts hold
+--==#  Storage: inventory, what every character holds
 --==###====---- - - -  -  -  -   -    -     -    -   -  -  -  - - - ----====###
 local addonName, S = ...
 
@@ -12,7 +12,7 @@ S.core.declareModule("storage", {
 -- Storage: every character's items, remembered for the whole account, so you
 -- can browse them from anyone, ask for some, and see who to log into. Only
 -- linked characters' items are the network's (network.lua): those are the
--- ones shown and asked for. To vault mails to where things belong (routes.lua).
+-- ones shown and asked for. To vault mails to where things belong (routing.lua).
 --
 -- Each character reads its own bags, bank and mailbox when it's on, so selling,
 -- deleting and auctioning need no tracking: the next read just doesn't have
@@ -36,7 +36,8 @@ S.core.declareModule("storage", {
 -- It's all re-read from the characters as they log in, so when its layout
 -- changes the old data is just thrown away: raise DATA_VERSION. Version 2
 -- started over for the network, along with categories and routes; 3 for
--- linking storage and crafting apart.
+-- linking storage and crafting apart; 4 for requests and request groups,
+-- with categories stored on characters instead of routes.
 --
 -- SnugUXStorageDB (account wide):
 --   version = DATA_VERSION
@@ -44,13 +45,13 @@ S.core.declareModule("storage", {
 --     containers[bag ID] = { size, family, bagItemID,
 --                            items[slot] = { itemID, count, bound } },
 --     and the network's settings for them (network.lua) }
---   requests[who has it][who asked][itemID] = count still wanted
+--   requests, request groups (requests.lua) and categories (categories.lua)
 --   postage    copper paid, by every character, on mail between two linked
 --              characters
 local storage = {}
 S.storage = storage
 
-local DATA_VERSION = 3            -- saved data from any other version is thrown away
+local DATA_VERSION = 4            -- saved data from any other version is thrown away
 local STOW_SUBJECT = "Stow"       -- mail to be put away where it belongs (storagemail.lua)
 local REQUEST_SUBJECT = "Request" -- mail that fills a request
 storage.STOW_SUBJECT = STOW_SUBJECT
@@ -120,7 +121,7 @@ function storage.held(name)
 end
 
 -- How many one character holds: bags, bank and mail
-local function holds(name, itemID)
+function storage.holds(name, itemID)
     local places = db.chars[name]
     return (places.bags[itemID] or 0) + (places.bank[itemID] or 0) + (places.mail[itemID] or 0)
 end
@@ -129,7 +130,7 @@ end
 function storage.others(itemID)
     local count = 0
     for _, name in ipairs(S.network.linked()) do
-        if name ~= storage.me then count = count + holds(name, itemID) end
+        if name ~= storage.me then count = count + storage.holds(name, itemID) end
     end
     return count
 end
@@ -140,114 +141,6 @@ function storage.whereIs(itemID)
     for _, place in ipairs({ "bags", "mail", "bank" }) do
         if db.chars[storage.me][place][itemID] then return place end
     end
-end
-
---==###====---- - - -  -  -  -   -    -     -    -   -  -  -  - - - ----====###
---==#  Requests
---==###====---- - - -  -  -  -   -    -     -    -   -  -  -  - - - ----====###
-
--- What the stow rules pull (routes.lua): an item ruled to someone that
--- another storage character holds is owed to them, as much as fits in their
--- room (network.lua). Worked out fresh each time, never saved, so a new rule,
--- loot landing in the wrong place, or a character linked later all show up
--- by themselves. Items without a rule are never pulled, and nor is what a
--- crafter-only character holds: those are its reagents.
--- { [holder] = { [who it's ruled to] = { [itemID] = count } } }
--- Tradeoff: the room is shared out in whatever order the items come, so
--- with too little of it, which items go first isn't chosen.
-function storage.pulls()
-    local pulls, slotsTaken = {}, {}
-    for _, holder in ipairs(S.network.withRole("storage")) do
-        for itemID, count in pairs(storage.held(holder)) do
-            local to = S.routes.ruleFor(itemID)
-            if to ~= nil and to ~= holder then
-                local stack = C_Item.GetItemMaxStackSizeByID(itemID) or 1
-                local slots = S.network.slotsAvail(to, itemID) - (slotsTaken[to] or 0)
-                local give = math.min(count, math.max(slots, 0) * stack)
-                if give > 0 then
-                    slotsTaken[to] = (slotsTaken[to] or 0) + math.ceil(give / stack)
-                    pulls[holder] = pulls[holder] or {}
-                    pulls[holder][to] = pulls[holder][to] or {}
-                    pulls[holder][to][itemID] = give
-                end
-            end
-        end
-    end
-    return pulls
-end
-
--- What's been asked of one character, and what the rules pull from them:
--- { [who for] = { [itemID] = count } }, each no more than they hold
-function storage.requests(holder)
-    local all = {}
-    local function add(who, wants)
-        for itemID, count in pairs(wants) do
-            all[who] = all[who] or {}
-            local give = math.min((all[who][itemID] or 0) + count, holds(holder, itemID))
-            if give > 0 then all[who][itemID] = give end
-        end
-    end
-    for who, wants in pairs(db.requests[holder] or {}) do add(who, wants) end
-    for who, wants in pairs(storage.pulls()[holder] or {}) do add(who, wants) end
-    for who, wants in pairs(all) do
-        if next(wants) == nil then all[who] = nil end
-    end
-    return all
-end
-
--- Everything this character wants: { [itemID] = count }
-function storage.wants()
-    local wants = {}
-    for _, asked in pairs(db.requests) do
-        for itemID, count in pairs(asked[storage.me] or {}) do
-            wants[itemID] = (wants[itemID] or 0) + count
-        end
-    end
-    return wants
-end
-
--- What you're owed by each character, asked for or pulled by the rules:
--- { [holder] = { [itemID] = count } }
-function storage.waitingOn()
-    local waiting = {}
-    for _, holder in ipairs(S.network.linked()) do
-        if holder ~= storage.me then waiting[holder] = storage.requests(holder)[storage.me] end
-    end
-    return waiting
-end
-
--- Who to ask, in order: the linked characters by storage priority, never you
-local function askable()
-    local names = {}
-    for _, name in ipairs(S.network.linked()) do
-        if name ~= storage.me then table.insert(names, name) end
-    end
-    return names
-end
-
--- Asks whoever holds it, the first for as much as they have. 0 takes it back.
-function storage.want(itemID, count)
-    for _, holder in ipairs(askable()) do
-        local ask = math.max(0, math.min(count, holds(holder, itemID)))
-        count = count - ask
-
-        local asked = db.requests[holder] or {}
-        local wants = asked[storage.me] or {}
-        wants[itemID] = ask > 0 and ask or nil
-        asked[storage.me] = next(wants) and wants or nil
-        db.requests[holder] = next(asked) and asked or nil
-    end
-end
-
-local function takeOffRequests(holder, who, items)
-    local wants = (db.requests[holder] or {})[who]
-    if wants == nil then return end
-    for itemID, count in pairs(items) do
-        if wants[itemID] then
-            wants[itemID] = wants[itemID] > count and wants[itemID] - count or nil
-        end
-    end
-    if next(wants) == nil then db.requests[holder][who] = nil end
 end
 
 --==###====---- - - -  -  -  -   -    -     -    -   -  -  -  - - - ----====###
@@ -376,7 +269,6 @@ local function sent()
         local mail = db.chars[mine].mail
         for itemID, count in pairs(items) do mail[itemID] = (mail[itemID] or 0) + count end
     end
-    takeOffRequests(storage.me, mine or to, items)
 end
 
 --==###====---- - - -  -  -  -   -    -     -    -   -  -  -  - - - ----====###
@@ -396,7 +288,7 @@ end
 
 S.register.playerLogin(function()
     if SnugUXStorageDB == nil or SnugUXStorageDB.version ~= DATA_VERSION then
-        SnugUXStorageDB = { version = DATA_VERSION, chars = {}, requests = {}, postage = 0 }
+        SnugUXStorageDB = { version = DATA_VERSION, chars = {}, postage = 0 }
     end
     db = SnugUXStorageDB
     storage.me = GetUnitName("player", true)

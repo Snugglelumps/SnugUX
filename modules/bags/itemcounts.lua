@@ -14,8 +14,8 @@ S.core.declareModule("itemcounts", {
 --   Owned 12  bags 5, bank 7  ·  vault 40
 -- Bags are counted whenever they change. The bank can only be read while it's
 -- open, so its counts are saved and stay as they were on your last visit.
--- The bank is read as the game names it (storagememory.lua's bankBags).
--- The vault's count is what it thinks it has (storagememory.lua): every other
+-- The bank is read as the game names it (inventory.lua's bankBags).
+-- The vault's count is what it thinks it has (inventory.lua): every other
 -- linked character's bags, bank and mail. Your own are already your bags and
 -- bank.
 --

@@ -8,8 +8,9 @@ S.core.partOf("storage")
 -- anywhere by its title bar; it stays put until a reload. Shift-B opens it
 -- (Bindings.xml: set once, then yours to change), and so do clicking the To
 -- vault title in Sort and /vault. It closes with the bags, and on Escape.
--- The game's tabs along the bottom: Main (vaultmain.lua), Recipes, Storage,
--- Stowing (vaultstowing.lua) and Lists (vaultlists.lua). It opens on Main.
+-- The game's tabs along the bottom: Main (vaultmain.lua), Recipes, Storage
+-- and Stowing (vaultstowing.lua). It opens on Main. Closing it forgets the
+-- request group picked for this sitting (requests.lua).
 -- A line at the top says what the tab is for.
 --
 -- The network area, the same on every tab but Main, which uses the room for
@@ -53,7 +54,7 @@ S.core.partOf("storage")
 --   Right-click a recipe to take it off the network, or a profession's
 --   heading to take all of it off. Taken off, they wait under Removed at the
 --   bottom, folded, where right-click puts one back.
---   Main, Stowing and Lists: their own files fill it (storage.page).
+--   Main and Stowing: their own files fill it (storage.page).
 --
 -- Tradeoff: more than about six characters on one side and the boxes overlap.
 
@@ -182,13 +183,12 @@ function storage.inset(parent)
 end
 local network = S.network
 
-local TABS = { "Main", "Recipes", "Storage", "Stowing", "Lists" }
+local TABS = { "Main", "Recipes", "Storage", "Stowing" }
 local SUBTITLE = {
     Main = "Everything on the network, and everything it can craft",
     Recipes = "What your crafters can make",
     Storage = "Who keeps what, and how much room they have",
     Stowing = "Which category goes to whom",
-    Lists = "What you're gathering",
 }
 local ROLE = { Recipes = "crafting", Storage = "storage" } -- the tabs with a priority
 local OTHER_TAB = { Recipes = "Storage", Storage = "Recipes" }
@@ -1119,7 +1119,7 @@ local function drawRecipes()
 end
 
 -- A tab's page under the network area, shown and drawn while it's the tab.
--- For Main, Stowing and Lists.
+-- For Main and Stowing.
 local pages = {} -- [tab] = { frame, draw }
 
 function storage.page(name, drawPage)
@@ -1159,6 +1159,7 @@ end
 
 storage.onChange(draw)
 window:SetScript("OnShow", draw)
+window:SetScript("OnHide", function() S.requests.sessionGroup = nil end)
 S.register.event("GET_ITEM_INFO_RECEIVED", function() draw() end)
 
 -- With your bags

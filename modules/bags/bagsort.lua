@@ -10,8 +10,8 @@ S.core.partOf("bags")
 -- The lists are the Sort page of the bag window's side (bags.lua). At a
 -- merchant, the bank or a mailbox it comes out with a button for that list:
 -- Sell, Deposit, or Send. Send mails the whole To vault list to the vault
--- (storagememory.lua), however many mails that takes, and with it anything
--- that has a route to a bank alt (routes.lua), on the list or not.
+-- (routing.lua), however many mails that takes, and with it anything a
+-- request or its category sends somewhere, on the list or not.
 -- Sorted items get a small icon in the corner in your bags. Clicking the To
 -- vault title opens the Vault.
 -- The lists are saved per character: SnugUXCharDB.sort[itemID] = key
@@ -86,14 +86,14 @@ local function deposit()
 end
 
 -- Where Send mails this stack, or nil to keep it: on To vault, to where it
--- goes (routes.lua); on no list, only if it has a route of its own or its
--- category's. Never what's bound, in a set, or on To vendor or To bank.
+-- goes (routing.lua); on no list, only if a request or its category sends it
+-- somewhere. Never what's bound, in a set, or on To vendor or To bank.
 function S.bags.sendsTo(bag, slot)
     local info = C_Container.GetContainerItemInfo(bag, slot)
     if info == nil or info.isBound then return nil end
     local kind = S.bags.sortKind(bag, slot)
-    if kind == "mail" then return S.storage.homeOf(info.itemID) end
-    if kind == nil and not S.bags.isInSet(bag, slot) then return S.storage.routedTo(info.itemID) end
+    if kind == "mail" then return S.routing.homeOf(info.itemID) end
+    if kind == nil and not S.bags.isInSet(bag, slot) then return S.routing.routedTo(info.itemID) end
     return nil
 end
 

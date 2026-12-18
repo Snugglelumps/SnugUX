@@ -8,17 +8,16 @@ S.core.partOf("storage")
 -- character you're on can do for the Vault. Nothing to do, nothing shows.
 -- The first of these that applies:
 --   1. Mailing under way: how it's going. Click to stop.
---   2. Asked for something that's only in your bank: go to the bank.
---   3. Asked for something you carry or have in the mail: go to a mailbox,
---      and there, click to send it all (Fill, storagemail.lua).
+--   2. Something's to go from you (routing.lua) that's only in your bank:
+--      go to the bank.
+--   3. Something's to go from you that you carry or have in the mail: go to
+--      a mailbox, and there, click to send it all (Fill, storagemail.lua).
 --   4. Mail marked Stow showing at the mailbox: click to put it away
 --      (storagemail.lua).
 --   5. Your To vault list, or anything routed, in your bags: go to a
 --      mailbox, and there, click to deposit it (bagsort.lua). With no
 --      primary yet, says to link one.
---   6. Bought something at the auction house: check your mail. Goes once
---      a mailbox opens (lists.lua).
---   7. You asked someone for something: log into them.
+--   6. Something's coming to you from someone: log into them.
 -- Sending is a click, never by itself: postage costs gold.
 
 local TOP = 16         -- from the top of the screen
@@ -52,16 +51,16 @@ local function itemsText(items)
     return table.concat(names, ", ") .. (more and "…" or "")
 end
 
--- Everything others have asked of you: { [itemID] = count }
+-- Everything that's to go from you, to anyone: { [itemID] = count }
 local function owed()
     local items = {}
-    for _, wants in pairs(S.storage.requests(S.storage.me)) do
+    for _, wants in pairs(S.routing.movesFrom(S.storage.me)) do
         for itemID, count in pairs(wants) do items[itemID] = (items[itemID] or 0) + count end
     end
     return items
 end
 
--- What's asked of you that you'd have to take out of the bank, and whether
+-- What's to go from you that you'd have to take out of the bank, and whether
 -- any of it is in your bags or mail already
 local function whereOwed(items)
     local mine = S.storage.character(S.storage.me)
@@ -89,7 +88,7 @@ end
 -- The one you're waiting on for the most items
 local function mostWaitedOn()
     local best, bestItems, bestCount = nil, nil, 0
-    for holder, items in pairs(S.storage.waitingOn()) do
+    for holder, items in pairs(S.routing.waitingOn()) do
         local count = 0
         for _, number in pairs(items) do count = count + number end
         if count > bestCount then best, bestItems, bestCount = holder, items, count end
@@ -119,8 +118,6 @@ local function nextStep()
     local stacks = vaultStacks()
     if stacks > 0 and atMailbox then return "|cffffd100Click to deposit|r (" .. stacks .. " stacks)", S.bags.sendToVault end
     if stacks > 0 then return "Go to a mailbox: deposit (" .. stacks .. " stacks)" end
-
-    if S.storage.character(S.storage.me).auctionMail then return "Check your mail: your auction house buys" end
 
     local holder, waiting = mostWaitedOn()
     if holder ~= nil then return "Log into " .. holder .. ": they have your " .. itemsText(waiting) end

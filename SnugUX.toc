@@ -7,7 +7,7 @@
 ## Category-enUS: User Interface
 ## X-License: MIT
 ## SavedVariables: SnugUXDB, SnugUXStorageDB, SnugUXLogDB
-## SavedVariablesPerCharacter: SnugUXCharDB, SnugUXShoppingDB, SnugUXBankCountsDB, SnugUXBarkskinDB
+## SavedVariablesPerCharacter: SnugUXCharDB, SnugUXBankCountsDB, SnugUXBarkskinDB
 
 core.lua
 
@@ -28,14 +28,14 @@ modules/bars/spellbookbars.lua
 
 # Bags and Vault (interleaved: each file needs the ones above it)
 modules/bags/bags.lua
-modules/vault/storagememory.lua
+modules/vault/inventory.lua
 modules/vault/network.lua
 modules/vault/recipes.lua
 modules/vault/categories.lua
+modules/vault/requests.lua
+modules/vault/routing.lua
 modules/bags/itemcounts.lua
 modules/vault/storagemail.lua
-modules/vault/routes.lua
-modules/vault/lists.lua
 modules/bags/bagsort.lua
 modules/bags/questitems.lua
 modules/bags/bagtrash.lua
@@ -44,11 +44,9 @@ modules/vault/storagesteps.lua
 modules/vault/vault.lua
 modules/vault/vaultmain.lua
 modules/vault/vaultstowing.lua
-modules/vault/vaultlists.lua
 modules/vault/vaultcraft.lua
 modules/bags/questcheck.lua
 modules/bags/vendorcheck.lua
-modules/vault/shoppinglist.lua
 modules/bags/bankdeposit.lua
 
 # Quality of Life
